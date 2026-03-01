@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Analysis Result — AI Resume Analyzer</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar">
+  <a href="upload.html" class="navbar-brand">📄 Resume<span>AI</span></a>
+  <ul class="navbar-links" id="navLinks"></ul>
+</nav>
+
+<div class="container fade-in">
+
+  <!-- Result Header -->
+  <div class="result-header clearfix" id="resultHeader">
+    <div class="score-ring" id="scoreRing">
+      <div class="score-value" id="scoreValue">—</div>
+      <div class="score-label">out of 100</div>
+    </div>
+    <h1 id="candidateName">Resume Analysis</h1>
+    <p id="resultSubtitle">Loading analysis...</p>
+  </div>
+
+  <!-- Score Progress -->
+  <div class="card mb-2">
+    <h3>📈 Resume Score</h3>
+    <div style="display:flex; justify-content:space-between; font-size:0.85rem; color:#6b7280; margin-bottom:0.4rem;">
+      <span>Score Progress</span>
+      <span id="scoreLabel">—</span>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-bar" id="progressBar" style="width:0%"></div>
+    </div>
+
+    <div class="grid-3 mt-2" id="metricPills">
+      <!-- filled by JS -->
+    </div>
+  </div>
+
+  <!-- Summary + Education/Experience -->
+  <div class="card mb-2">
+    <h3>📝 Professional Summary</h3>
+    <p id="summaryText" style="color:#374151; line-height:1.75;">Loading...</p>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <h3>🎓 Education</h3>
+      <p id="educationText" style="color:#374151; line-height:1.7;">—</p>
+    </div>
+    <div class="card">
+      <h3>💼 Experience</h3>
+      <p id="experienceText" style="color:#374151; line-height:1.7;">—</p>
+    </div>
+  </div>
+
+  <!-- Skills -->
+  <div class="card mb-2">
+    <h3>🛠️ Skills Identified</h3>
+    <div class="tags-wrap" id="skillsTags">
+      <span class="text-muted">Loading...</span>
+    </div>
+  </div>
+
+  <!-- Action Buttons -->
+  <div style="display:flex; gap:1rem; flex-wrap:wrap; margin-top:1rem; margin-bottom:2rem;">
+    <a href="insights.html" class="btn btn-primary" style="width:auto;">
+      🔍 View Full Insights
+    </a>
+    <a href="recommendations.html" class="btn btn-secondary" style="width:auto;">
+      💡 Recommendations
+    </a>
+    <a href="upload.html" class="btn btn-secondary" style="width:auto;">
+      📤 Upload Another
+    </a>
+  </div>
+
+</div>
+
+<script src="js/script.js"></script>
+<script>
+  requireAuth();
+  setupNavbar("result");
+
+  function getScoreLabel(score) {
+    if (score >= 85) return "Excellent 🌟";
+    if (score >= 70) return "Good 👍";
+    if (score >= 50) return "Average ⚡";
+    return "Needs Work 🔧";
+  }
+
+  function getScoreColor(score) {
+    if (score >= 75) return "#22c55e";
+    if (score >= 50) return "#f59e0b";
+    return "#ef4444";
+  }
+
+  function renderResult(a) {
+    const score = a.score || 0;
+    const skills = a.skills || [];
+    const missing = a.missing_skills || [];
+    const totalExpected = skills.length + missing.length;
+    const matchPct = totalExpected > 0 ? Math.round((skills.length / totalExpected) * 100) : 0;
+
+    // Header
+    document.getElementById("candidateName").textContent =
+      (a.candidate_name && a.candidate_name !== "Unknown") ? a.candidate_name : "Resume Analysis";
+    document.getElementById("resultSubtitle").textContent =
+      `File: ${a.filename || ""} • Analyzed on ${(a.created_at || "").slice(0, 10)}`;
+
+    // Score ring
+    const scoreVal = document.getElementById("scoreValue");
+    scoreVal.textContent = score;
+    scoreVal.style.color = getScoreColor(score);
+
+    // Progress bar
+    const label = getScoreLabel(score);
+    document.getElementById("scoreLabel").textContent = label;
+    setTimeout(() => {
+      document.getElementById("progressBar").style.width = `${score}%`;
+    }, 100);
+
+    // Metric pills
+    const pillData = [
+      { label: "Resume Score", value: `${score}/100` },
+      { label: "Skill Match", value: `${matchPct}%` },
+      { label: "Skills Found", value: `${skills.length}` }
+    ];
+    document.getElementById("metricPills").innerHTML = pillData.map(p => `
+      <div class="metric-pill">
+        <span class="pill-label">${p.label}</span>
+        <span class="pill-value">${p.value}</span>
+      </div>
+    `).join("");
+
+    // Summary / Education / Experience
+    document.getElementById("summaryText").textContent = a.summary || "No summary available.";
+    document.getElementById("educationText").textContent = a.education || "Not specified.";
+    document.getElementById("experienceText").textContent = a.experience || "Not specified.";
+
+    // Skills
+    if (skills.length > 0) {
+      document.getElementById("skillsTags").innerHTML =
+        skills.map(s => `<span class="tag">${s}</span>`).join("");
+    } else {
+      document.getElementById("skillsTags").innerHTML = `<span class="text-muted">No skills extracted.</span>`;
+    }
+  }
+
+  const analysis = getStoredAnalysis();
+  if (!analysis) {
+    document.getElementById("resultSubtitle").textContent = "No analysis found. Please upload a resume first.";
+  } else {
+    renderResult(analysis);
+  }
+</script>
+</body>
+</html>

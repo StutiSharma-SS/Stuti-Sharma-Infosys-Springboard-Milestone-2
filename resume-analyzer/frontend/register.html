@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Register — AI Resume Analyzer</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar">
+  <a href="login.html" class="navbar-brand">📄 Resume<span>AI</span></a>
+  <ul class="navbar-links" id="navLinks"></ul>
+</nav>
+
+<!-- Page -->
+<div class="page">
+  <div class="auth-card fade-in">
+    <div class="auth-header">
+      <span class="icon">🚀</span>
+      <h1>Create Account</h1>
+      <p>Join thousands of users improving their resumes with AI</p>
+    </div>
+
+    <div class="alert" id="formAlert"></div>
+
+    <form id="registerForm" novalidate>
+      <div class="form-group">
+        <label for="fullName">Full Name</label>
+        <input type="text" id="fullName" class="form-control"
+               placeholder="e.g. John Doe" autocomplete="name" />
+        <div class="field-error" id="fullNameError"></div>
+      </div>
+
+      <div class="form-group">
+        <label for="email">Email Address</label>
+        <input type="email" id="email" class="form-control"
+               placeholder="you@example.com" autocomplete="email" />
+        <div class="field-error" id="emailError"></div>
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" class="form-control"
+               placeholder="Minimum 6 characters" autocomplete="new-password" />
+        <div class="field-error" id="passwordError"></div>
+      </div>
+
+      <div class="form-group">
+        <label for="confirmPassword">Confirm Password</label>
+        <input type="password" id="confirmPassword" class="form-control"
+               placeholder="Re-enter your password" autocomplete="new-password" />
+        <div class="field-error" id="confirmPasswordError"></div>
+      </div>
+
+      <button type="submit" class="btn btn-primary" id="submitBtn">
+        Create Account
+      </button>
+    </form>
+
+    <div class="auth-link">
+      Already have an account? <a href="login.html">Sign in</a>
+    </div>
+  </div>
+</div>
+
+<script src="js/script.js"></script>
+<script>
+  setupNavbar("register");
+
+  // Redirect if already logged in
+  if (getStoredUser()) window.location.href = "upload.html";
+
+  document.getElementById("registerForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById("submitBtn");
+
+    const fullName = document.getElementById("fullName").value.trim();
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value;
+    const confirmPassword = document.getElementById("confirmPassword").value;
+
+    clearAllErrors("fullName", "email", "password", "confirmPassword");
+    hideAlert("formAlert");
+
+    let valid = true;
+
+    if (!fullName || fullName.length < 2) {
+      showFieldError("fullName", "Full name must be at least 2 characters.");
+      valid = false;
+    }
+
+    if (!email || !validateEmail(email)) {
+      showFieldError("email", "Please enter a valid email address.");
+      valid = false;
+    }
+
+    if (!password || password.length < 6) {
+      showFieldError("password", "Password must be at least 6 characters.");
+      valid = false;
+    }
+
+    if (password !== confirmPassword) {
+      showFieldError("confirmPassword", "Passwords do not match.");
+      valid = false;
+    }
+
+    if (!valid) return;
+
+    setButtonLoading(btn, true);
+
+    try {
+      const result = await apiPost("/register", {
+        full_name: fullName,
+        email: email,
+        password: password,
+        confirm_password: confirmPassword
+      });
+
+      if (result.success) {
+        showAlert("formAlert", result.message + " Redirecting to login...", "success");
+        setTimeout(() => window.location.href = "login.html", 2000);
+      } else {
+        showAlert("formAlert", result.message || "Registration failed. Please try again.", "error");
+      }
+    } catch (err) {
+      showAlert("formAlert", "Unable to connect to server. Make sure Flask is running.", "error");
+    } finally {
+      setButtonLoading(btn, false);
+    }
+  });
+
+  // Real-time validation
+  document.getElementById("email").addEventListener("blur", function () {
+    if (this.value && !validateEmail(this.value)) {
+      showFieldError("email", "Please enter a valid email address.");
+    } else {
+      clearFieldError("email");
+    }
+  });
+
+  document.getElementById("confirmPassword").addEventListener("input", function () {
+    const pass = document.getElementById("password").value;
+    if (this.value && this.value !== pass) {
+      showFieldError("confirmPassword", "Passwords do not match.");
+    } else {
+      clearFieldError("confirmPassword");
+    }
+  });
+</script>
+</body>
+</html>

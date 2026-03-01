@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Recommendations — AI Resume Analyzer</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar">
+  <a href="upload.html" class="navbar-brand">📄 Resume<span>AI</span></a>
+  <ul class="navbar-links" id="navLinks"></ul>
+</nav>
+
+<div class="container fade-in">
+
+  <!-- Header -->
+  <div style="margin-bottom:1.5rem;">
+    <h1 style="font-size:1.75rem; font-weight:800; color:#111827;">💡 Personalized Recommendations</h1>
+    <p class="text-muted" id="pageSubtitle">AI-powered actionable suggestions to improve your resume</p>
+  </div>
+
+  <!-- Candidate Summary Card -->
+  <div class="card mb-2" id="candidateCard">
+    <h3>👤 Candidate Overview</h3>
+    <div class="grid-2">
+      <div>
+        <div class="text-muted" style="font-size:0.82rem; margin-bottom:0.2rem;">Name</div>
+        <div style="font-weight:700;" id="candName">—</div>
+      </div>
+      <div>
+        <div class="text-muted" style="font-size:0.82rem; margin-bottom:0.2rem;">Resume Score</div>
+        <div style="font-weight:700;" id="candScore">—</div>
+      </div>
+      <div>
+        <div class="text-muted" style="font-size:0.82rem; margin-bottom:0.2rem;">Education</div>
+        <div style="font-weight:500;" id="candEducation">—</div>
+      </div>
+      <div>
+        <div class="text-muted" style="font-size:0.82rem; margin-bottom:0.2rem;">Experience</div>
+        <div style="font-weight:500;" id="candExperience">—</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Professional Summary -->
+  <div class="card mb-2">
+    <h3>📝 Professional Summary</h3>
+    <p id="summaryText" style="color:#374151; line-height:1.8; font-size:0.95rem;">Loading...</p>
+  </div>
+
+  <!-- Suggestions -->
+  <div class="card mb-2">
+    <h3>🎯 Actionable Improvement Suggestions</h3>
+    <p class="text-muted mb-1" style="font-size:0.85rem;">Follow these steps to boost your resume score and ATS compatibility:</p>
+    <ul class="insight-list" id="suggestionsList">
+      <li class="insight-item tip"><span class="icon">💡</span><span>Loading...</span></li>
+    </ul>
+  </div>
+
+  <!-- Missing Skills — What to Learn -->
+  <div class="card mb-2">
+    <h3>📚 Skills to Acquire</h3>
+    <p class="text-muted mb-1" style="font-size:0.85rem;">
+      Adding these skills to your portfolio can significantly improve your job prospects:
+    </p>
+    <div id="missingSkillsGrid" class="tags-wrap">
+      <span class="text-muted">Loading...</span>
+    </div>
+  </div>
+
+  <!-- Strengths to Highlight -->
+  <div class="card mb-2">
+    <h3>✨ Strengths to Highlight</h3>
+    <p class="text-muted mb-1" style="font-size:0.85rem;">These are your strongest points — make sure they stand out:</p>
+    <ul class="insight-list" id="strengthsList">
+      <!-- filled by JS -->
+    </ul>
+  </div>
+
+  <!-- Quick Tips -->
+  <div class="card mb-2">
+    <h3>⚡ Quick Resume Tips</h3>
+    <ul class="insight-list">
+      <li class="insight-item tip">
+        <span class="icon">💡</span>
+        <span>Use <strong>action verbs</strong> at the start of each bullet point (e.g., Developed, Managed, Designed)</span>
+      </li>
+      <li class="insight-item tip">
+        <span class="icon">💡</span>
+        <span>Quantify achievements with <strong>numbers</strong> (e.g., "Reduced loading time by 40%")</span>
+      </li>
+      <li class="insight-item tip">
+        <span class="icon">💡</span>
+        <span>Keep your resume to <strong>1–2 pages</strong> for most roles</span>
+      </li>
+      <li class="insight-item tip">
+        <span class="icon">💡</span>
+        <span>Tailor your resume for each job — <strong>match keywords</strong> from the job description</span>
+      </li>
+      <li class="insight-item tip">
+        <span class="icon">💡</span>
+        <span>Use a clean, ATS-friendly format with <strong>standard section headings</strong></span>
+      </li>
+      <li class="insight-item tip">
+        <span class="icon">💡</span>
+        <span>Include a <strong>LinkedIn URL</strong> and relevant portfolio/GitHub links</span>
+      </li>
+    </ul>
+  </div>
+
+  <!-- Navigation -->
+  <div style="display:flex; gap:1rem; flex-wrap:wrap; margin-top:1rem; margin-bottom:2rem;">
+    <a href="insights.html" class="btn btn-secondary" style="width:auto;">← Back to Insights</a>
+    <a href="upload.html" class="btn btn-primary" style="width:auto;">📤 Analyze Another Resume</a>
+  </div>
+
+</div>
+
+<script src="js/script.js"></script>
+<script>
+  requireAuth();
+  setupNavbar("recommendations");
+
+  function getScoreLabel(score) {
+    if (score >= 85) return `${score}/100 — Excellent 🌟`;
+    if (score >= 70) return `${score}/100 — Good 👍`;
+    if (score >= 50) return `${score}/100 — Average ⚡`;
+    return `${score}/100 — Needs Work 🔧`;
+  }
+
+  function renderRecommendations(a) {
+    document.getElementById("pageSubtitle").textContent =
+      `Candidate: ${a.candidate_name || "Unknown"} · File: ${a.filename || ""}`;
+
+    // Candidate overview
+    document.getElementById("candName").textContent = a.candidate_name || "Unknown";
+    document.getElementById("candScore").textContent = getScoreLabel(a.score || 0);
+    document.getElementById("candEducation").textContent = a.education || "Not specified";
+    document.getElementById("candExperience").textContent = a.experience || "Not specified";
+
+    // Summary
+    document.getElementById("summaryText").textContent = a.summary || "No summary available.";
+
+    // Suggestions
+    const suggestions = a.suggestions || [];
+    document.getElementById("suggestionsList").innerHTML = suggestions.length
+      ? suggestions.map((s, i) => `
+          <li class="insight-item tip">
+            <span class="icon" style="font-weight:800; min-width:24px;">${i + 1}.</span>
+            <span>${s}</span>
+          </li>`).join("")
+      : `<li class="insight-item tip"><span>No suggestions available.</span></li>`;
+
+    // Missing skills
+    const missing = a.missing_skills || [];
+    document.getElementById("missingSkillsGrid").innerHTML = missing.length
+      ? missing.map(m => `<span class="tag red">+ ${m}</span>`).join("")
+      : `<span class="tag green">✓ No critical skills missing!</span>`;
+
+    // Strengths
+    const strengths = a.strengths || [];
+    document.getElementById("strengthsList").innerHTML = strengths.length
+      ? strengths.map(s => `
+          <li class="insight-item strength">
+            <span class="icon">✓</span><span>${s}</span>
+          </li>`).join("")
+      : `<li class="insight-item strength"><span>No strengths listed.</span></li>`;
+  }
+
+  const analysis = getStoredAnalysis();
+  if (!analysis) {
+    document.querySelector(".container").innerHTML = `
+      <div class="alert alert-error show">
+        No analysis found. Please <a href="upload.html">upload a resume</a> first.
+      </div>`;
+  } else {
+    renderRecommendations(analysis);
+  }
+</script>
+</body>
+</html>

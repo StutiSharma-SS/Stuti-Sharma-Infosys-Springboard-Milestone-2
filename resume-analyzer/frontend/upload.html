@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Upload Resume — AI Resume Analyzer</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+<!-- Loading Overlay -->
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="spinner"></div>
+  <div class="loading-text">🤖 AI is analyzing your resume...</div>
+  <div class="text-muted" style="margin-top:0.25rem;">This may take 15-30 seconds</div>
+</div>
+
+<!-- Navbar -->
+<nav class="navbar">
+  <a href="upload.html" class="navbar-brand">📄 Resume<span>AI</span></a>
+  <ul class="navbar-links" id="navLinks"></ul>
+</nav>
+
+<!-- Page -->
+<div class="page">
+  <div style="width:100%; max-width:600px; margin:0 auto;" class="fade-in">
+
+    <!-- Welcome Banner -->
+    <div style="text-align:center; margin-bottom:2rem;">
+      <h1 style="font-size:2rem; font-weight:800; color:#111827; margin-bottom:0.5rem;">
+        📄 Upload Your Resume
+      </h1>
+      <p style="color:#6b7280;">Get an AI-powered analysis in seconds. Supports PDF and DOCX.</p>
+    </div>
+
+    <div class="upload-card">
+      <div class="alert" id="formAlert"></div>
+
+      <form id="uploadForm" novalidate>
+        <!-- Drop Zone -->
+        <div class="upload-zone" id="uploadZone">
+          <div class="upload-icon">📎</div>
+          <p><strong>Drag & drop your resume here</strong></p>
+          <p>or <strong style="color:var(--primary); cursor:pointer;" onclick="document.getElementById('fileInput').click()">browse to select a file</strong></p>
+          <p class="text-muted mt-1">Supported formats: PDF, DOCX • Max size: 5 MB</p>
+          <input type="file" id="fileInput" accept=".pdf,.docx" />
+        </div>
+
+        <!-- File Preview -->
+        <div class="file-info" id="fileInfo">
+          <span class="file-icon" id="fileIcon">📄</span>
+          <div>
+            <div class="file-name" id="fileName">—</div>
+            <div class="file-size" id="fileSize">—</div>
+          </div>
+          <button type="button" onclick="clearFile()" class="btn btn-secondary btn-sm" style="margin-left:auto;">✕ Remove</button>
+        </div>
+
+        <button type="submit" class="btn btn-primary" id="submitBtn" disabled>
+          🚀 Analyze Resume
+        </button>
+      </form>
+
+      <!-- Info Box -->
+      <div style="margin-top:2rem; background:var(--gray-50); border-radius:10px; padding:1.25rem; border:1px solid var(--gray-200);">
+        <div style="font-weight:700; font-size:0.9rem; color:#374151; margin-bottom:0.75rem;">
+          🤖 What the AI analyzes:
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.4rem; font-size:0.84rem; color:#6b7280;">
+          <span>✓ Candidate name & profile</span>
+          <span>✓ Skills & competencies</span>
+          <span>✓ Education background</span>
+          <span>✓ Work experience</span>
+          <span>✓ Strengths & weaknesses</span>
+          <span>✓ Missing skills</span>
+          <span>✓ Resume score (0–100)</span>
+          <span>✓ Improvement suggestions</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="js/script.js"></script>
+<script>
+  const user = requireAuth();
+  setupNavbar("upload");
+
+  const uploadZone = document.getElementById("uploadZone");
+  const fileInput = document.getElementById("fileInput");
+  const submitBtn = document.getElementById("submitBtn");
+  let selectedFile = null;
+
+  // Drag and drop
+  uploadZone.addEventListener("dragover", (e) => {
+    e.preventDefault();
+    uploadZone.classList.add("drag-over");
+  });
+
+  uploadZone.addEventListener("dragleave", () => uploadZone.classList.remove("drag-over"));
+
+  uploadZone.addEventListener("drop", (e) => {
+    e.preventDefault();
+    uploadZone.classList.remove("drag-over");
+    const file = e.dataTransfer.files[0];
+    if (file) handleFile(file);
+  });
+
+  uploadZone.addEventListener("click", () => fileInput.click());
+
+  fileInput.addEventListener("change", () => {
+    if (fileInput.files[0]) handleFile(fileInput.files[0]);
+  });
+
+  function handleFile(file) {
+    const ext = file.name.split(".").pop().toLowerCase();
+    if (!["pdf", "docx"].includes(ext)) {
+      showAlert("formAlert", "Only PDF and DOCX files are allowed.", "error");
+      return;
+    }
+
+    const maxSizeMB = 5;
+    if (file.size > maxSizeMB * 1024 * 1024) {
+      showAlert("formAlert", `File size must be under ${maxSizeMB} MB.`, "error");
+      return;
+    }
+
+    selectedFile = file;
+    hideAlert("formAlert");
+
+    document.getElementById("fileIcon").textContent = ext === "pdf" ? "📕" : "📘";
+    document.getElementById("fileName").textContent = file.name;
+    document.getElementById("fileSize").textContent = `${(file.size / 1024).toFixed(1)} KB`;
+    document.getElementById("fileInfo").classList.add("show");
+    submitBtn.disabled = false;
+  }
+
+  function clearFile() {
+    selectedFile = null;
+    fileInput.value = "";
+    document.getElementById("fileInfo").classList.remove("show");
+    submitBtn.disabled = true;
+  }
+
+  document.getElementById("uploadForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!selectedFile) {
+      showAlert("formAlert", "Please select a resume file first.", "error");
+      return;
+    }
+
+    setLoading(true);
+    setButtonLoading(submitBtn, true);
+    hideAlert("formAlert");
+
+    try {
+      const formData = new FormData();
+      formData.append("resume", selectedFile);
+
+      const res = await fetch(`${API}/upload`, {
+        method: "POST",
+        credentials: "include",
+        body: formData
+      });
+
+      const result = await res.json();
+
+      if (result.success) {
+        // Fetch the full analysis
+        const analysisRes = await apiGet(`/analysis/${result.analysis_id}`);
+        if (analysisRes.success) {
+          storeAnalysis(analysisRes.analysis);
+          window.location.href = "result.html";
+        } else {
+          showAlert("formAlert", "Analysis saved but could not be retrieved. Please try again.", "error");
+        }
+      } else {
+        showAlert("formAlert", result.message || "Upload failed. Please try again.", "error");
+      }
+    } catch (err) {
+      showAlert("formAlert", "Connection error. Make sure the Flask server is running.", "error");
+    } finally {
+      setLoading(false);
+      setButtonLoading(submitBtn, false);
+    }
+  });
+</script>
+</body>
+</html>

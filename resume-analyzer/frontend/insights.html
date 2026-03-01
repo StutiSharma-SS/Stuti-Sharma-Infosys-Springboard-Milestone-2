@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Insights — AI Resume Analyzer</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar">
+  <a href="upload.html" class="navbar-brand">📄 Resume<span>AI</span></a>
+  <ul class="navbar-links" id="navLinks"></ul>
+</nav>
+
+<div class="container fade-in">
+
+  <!-- Header -->
+  <div style="margin-bottom:1.5rem;">
+    <h1 style="font-size:1.75rem; font-weight:800; color:#111827;">🔍 AI-Powered Resume Insights</h1>
+    <p class="text-muted" id="pageSubtitle">Detailed breakdown of your resume analysis</p>
+  </div>
+
+  <!-- Score Banner -->
+  <div style="background:linear-gradient(135deg,#4f46e5,#7c3aed); color:white; border-radius:14px;
+       padding:1.5rem 2rem; margin-bottom:1.5rem; display:flex; align-items:center; gap:2rem; flex-wrap:wrap;">
+    <div>
+      <div style="font-size:3rem; font-weight:900;" id="bannerScore">—</div>
+      <div style="opacity:0.85; font-size:0.9rem;">Resume Score out of 100</div>
+    </div>
+    <div style="flex:1; min-width:200px;">
+      <div style="font-size:0.85rem; opacity:0.8; margin-bottom:0.4rem;" id="bannerLabel">—</div>
+      <div style="background:rgba(255,255,255,0.25); border-radius:100px; height:12px; overflow:hidden;">
+        <div id="bannerBar" style="height:100%; border-radius:100px; background:white; width:0%; transition:width 1.2s ease;"></div>
+      </div>
+    </div>
+    <div style="text-align:right;">
+      <div style="font-size:1.5rem; font-weight:800;" id="bannerMatch">—%</div>
+      <div style="opacity:0.85; font-size:0.85rem;">Skill Match</div>
+    </div>
+  </div>
+
+  <!-- 3 Column Insights -->
+  <div class="grid-3">
+
+    <!-- Strengths -->
+    <div class="card">
+      <h3>✅ Strengths</h3>
+      <ul class="insight-list" id="strengthsList">
+        <li class="insight-item strength"><span class="icon">✓</span><span>Loading...</span></li>
+      </ul>
+    </div>
+
+    <!-- Weaknesses -->
+    <div class="card">
+      <h3>⚠️ Weaknesses</h3>
+      <ul class="insight-list" id="weaknessesList">
+        <li class="insight-item weakness"><span class="icon">⚠</span><span>Loading...</span></li>
+      </ul>
+    </div>
+
+    <!-- Missing Skills -->
+    <div class="card">
+      <h3>🔴 Missing Skills</h3>
+      <ul class="insight-list" id="missingList">
+        <li class="insight-item missing"><span class="icon">✗</span><span>Loading...</span></li>
+      </ul>
+    </div>
+
+  </div>
+
+  <!-- Skills Section -->
+  <div class="card mb-2">
+    <h3>🛠️ Identified Skills</h3>
+    <div class="tags-wrap" id="skillsTags">
+      <span class="text-muted">Loading...</span>
+    </div>
+  </div>
+
+  <!-- Missing Skills as Tags -->
+  <div class="card mb-2">
+    <h3>❌ Missing Skills (Tags)</h3>
+    <p class="text-muted mb-1" style="font-size:0.85rem;">
+      These are skills commonly expected but not found in your resume. Consider adding them.
+    </p>
+    <div class="tags-wrap" id="missingTags">
+      <span class="text-muted">Loading...</span>
+    </div>
+  </div>
+
+  <!-- Navigation -->
+  <div style="display:flex; gap:1rem; flex-wrap:wrap; margin-top:1rem; margin-bottom:2rem;">
+    <a href="result.html" class="btn btn-secondary" style="width:auto;">← Back to Results</a>
+    <a href="recommendations.html" class="btn btn-primary" style="width:auto;">💡 View Recommendations →</a>
+  </div>
+
+</div>
+
+<script src="js/script.js"></script>
+<script>
+  requireAuth();
+  setupNavbar("insights");
+
+  function renderInsights(a) {
+    const score = a.score || 0;
+    const skills = a.skills || [];
+    const missing = a.missing_skills || [];
+    const strengths = a.strengths || [];
+    const weaknesses = a.weaknesses || [];
+    const totalExpected = skills.length + missing.length;
+    const matchPct = totalExpected > 0 ? Math.round((skills.length / totalExpected) * 100) : 0;
+
+    document.getElementById("pageSubtitle").textContent =
+      `Candidate: ${a.candidate_name || "Unknown"} · File: ${a.filename || ""}`;
+
+    document.getElementById("bannerScore").textContent = score;
+    document.getElementById("bannerLabel").textContent = getScoreLabel(score);
+    document.getElementById("bannerMatch").textContent = `${matchPct}%`;
+    setTimeout(() => {
+      document.getElementById("bannerBar").style.width = `${score}%`;
+    }, 100);
+
+    // Strengths
+    document.getElementById("strengthsList").innerHTML = strengths.length
+      ? strengths.map(s => `
+          <li class="insight-item strength">
+            <span class="icon">✓</span><span>${s}</span>
+          </li>`).join("")
+      : `<li class="insight-item strength"><span class="icon">✓</span><span>No strengths listed.</span></li>`;
+
+    // Weaknesses
+    document.getElementById("weaknessesList").innerHTML = weaknesses.length
+      ? weaknesses.map(w => `
+          <li class="insight-item weakness">
+            <span class="icon">⚠</span><span>${w}</span>
+          </li>`).join("")
+      : `<li class="insight-item weakness"><span class="icon">⚠</span><span>No weaknesses found!</span></li>`;
+
+    // Missing
+    document.getElementById("missingList").innerHTML = missing.length
+      ? missing.map(m => `
+          <li class="insight-item missing">
+            <span class="icon">✗</span><span>${m}</span>
+          </li>`).join("")
+      : `<li class="insight-item missing"><span>✓ No critical skills missing!</span></li>`;
+
+    // Skills tags
+    document.getElementById("skillsTags").innerHTML = skills.length
+      ? skills.map(s => `<span class="tag">${s}</span>`).join("")
+      : `<span class="text-muted">No skills found.</span>`;
+
+    // Missing tags
+    document.getElementById("missingTags").innerHTML = missing.length
+      ? missing.map(m => `<span class="tag red">${m}</span>`).join("")
+      : `<span class="tag green">✓ All essential skills present</span>`;
+  }
+
+  function getScoreLabel(score) {
+    if (score >= 85) return "Excellent — Your resume is in great shape!";
+    if (score >= 70) return "Good — Minor improvements can make it stand out.";
+    if (score >= 50) return "Average — Several areas need attention.";
+    return "Needs Work — Significant improvements recommended.";
+  }
+
+  const analysis = getStoredAnalysis();
+  if (!analysis) {
+    document.querySelector(".container").innerHTML += `
+      <div class="alert alert-error show">No analysis found. Please <a href="upload.html">upload a resume</a> first.</div>
+    `;
+  } else {
+    renderInsights(analysis);
+  }
+</script>
+</body>
+</html>
